@@ -5,7 +5,9 @@ on:
     branches: ["main"]
   pull_request:
 env:
-  DEVELOPER_DIR: /Applications/Xcode_27.1.app
+  # The xcode-27 image installs Xcode 27.3 without any simulator platform, so each job below downloads the platform it
+  # tests on before it creates or selects a simulator. The macOS job needs none.
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app
 
 jobs:
   snapshot-tests:
@@ -18,19 +20,22 @@ jobs:
         include:
           - platform_name: iOS
             check_name: snapshot-ios-tests
+            download_platform: iOS
             scheme: Example
             test_plan: ExampleTests
-            destination: platform=iOS Simulator,name=iPhone Air,OS=27.0
+            destination: platform=iOS Simulator,name=iPhone Air,OS=27.3
           - platform_name: iPadOS
             check_name: snapshot-ipados-tests
+            download_platform: iOS
             scheme: Example
             test_plan: ExampleTests
-            destination: platform=iOS Simulator,name=iPad Pro 11-inch (M5),OS=27.0
+            destination: platform=iOS Simulator,name=iPad Pro 11-inch (M5),OS=27.3
           - platform_name: tvOS
             check_name: snapshot-tvos-tests
+            download_platform: tvOS
             scheme: Example
             test_plan: ExampleTests
-            destination: platform=tvOS Simulator,name=Apple TV 4K (3rd generation),OS=27.0
+            destination: platform=tvOS Simulator,name=Apple TV 4K (4th generation),OS=27.3
           - platform_name: macOS
             check_name: snapshot-macos-tests
             scheme: Example
@@ -38,12 +43,16 @@ jobs:
             destination: platform=macOS,arch=arm64
           - platform_name: visionOS
             check_name: snapshot-visionos-tests
+            download_platform: visionOS
             scheme: Example
             test_plan: ExampleTests
-            destination: platform=visionOS Simulator,name=Apple Vision Pro,OS=27.0
+            destination: platform=visionOS Simulator,name=Apple Vision Pro,OS=27.3
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+      - name: Install the ${{ matrix.platform_name }} platform
+        if: matrix.download_platform != null
+        run: xcodebuild -downloadPlatform ${{ matrix.download_platform }} -buildVersion 27.3
       - name: Run tests
         run: |
           set -euo pipefail
@@ -61,14 +70,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      # The runner image pairs every preinstalled watch simulator with an iPhone simulator.
-      # Testing on a paired watch makes xcodebuild boot that iPhone and connect through it,
-      # which intermittently hangs, so the tests run on a fresh, unpaired watch instead.
+      - name: Install the watchOS platform
+        run: xcodebuild -downloadPlatform watchOS -buildVersion 27.3
+      # Testing on a watch simulator that is paired with an iPhone simulator makes xcodebuild
+      # boot that iPhone and connect through it, which intermittently hangs, so the tests run
+      # on a fresh, unpaired watch instead.
       - name: Create watch simulator
         id: watch-simulator
         run: |
           set -euo pipefail
-          udid=$(xcrun simctl create "Snapshot Watch" "Apple Watch Series 12 (46mm)" "watchOS 27.0")
+          udid=$(xcrun simctl create "Snapshot Watch" "Apple Watch Series 12 (46mm)" "watchOS 27.3")
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
       - name: Run tests
         run: |
