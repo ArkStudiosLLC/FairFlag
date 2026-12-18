@@ -35,7 +35,7 @@ jobs:
             download_platform: tvOS
             scheme: Example
             test_plan: ExampleTests
-            destination: platform=tvOS Simulator,name=Apple TV 4K (3rd generation),OS=27.3
+            destination: platform=tvOS Simulator,name=Apple TV 4K (4th generation),OS=27.3
           - platform_name: macOS
             check_name: snapshot-macos-tests
             scheme: Example
